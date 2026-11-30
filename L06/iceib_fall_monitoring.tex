@@ -1,0 +1,303 @@
+% English IEEE-track manuscript prepared for ICEIB.
+% Compile twice with pdfLaTeX. Uses IEEEtran.cls (v1.8b), amsmath, booktabs,
+% tabularx, and TikZ. Figures, tables, and references are embedded.
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,booktabs,tabularx,array}
+\usepackage{tikz}
+\usepackage{url}
+\usetikzlibrary{arrows.meta,positioning}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\intent}[1]{\textsf{#1}}
+
+\begin{document}
+\title{Intelligent Fall Monitoring and Emergency Response Using Skeleton-Based Detection and an AI Agent}
+\author{\IEEEauthorblockN{Wei-Lun Huang, Yi-Ta Tsai, and Yi-Zhen Chen}
+\IEEEauthorblockA{\textit{In-Service Master's Program in Artificial Intelligence and Data Science}\\
+\textit{National Chung Hsing University}, Taichung, Taiwan}}
+\maketitle
+
+\begin{abstract}
+A person who falls while alone may be unable to press a help button, and a camera alarm provides little information about what happens after the fall. Activities of daily living can also resemble a fall and trigger unnecessary notifications. We present a web-based fall monitoring and response system that combines skeleton-based Deep Learning for Fall Detection (DLFD) with an event-driven AI agent. DLFD integrates joint, bone, and motion streams to identify candidate falls. The agent monitors subsequent movement and recovery, prompts the user by voice or text, and uses a large language model to interpret replies. A deterministic policy controls timeouts, escalation, and simulated notifications. On Le2i, DLFD was evaluated using five folds and three seeds. It achieved 94.11\% balanced accuracy, 91.58\% sensitivity, and 96.64\% specificity. These measurements characterize the perception module. A separate evaluation protocol compares direct alerts, post-fall monitoring, and rule-based and language-model-assisted dialogue under scripted scenarios and service failures.
+\end{abstract}
+
+\begin{IEEEkeywords}
+fall detection, skeleton-based action recognition, AI agent, post-fall monitoring, deterministic state machine
+\end{IEEEkeywords}
+
+\section{Introduction}
+The World Health Organization estimates that falls caused approximately 842,000 deaths in 2023, with about 71\% of those deaths occurring among adults aged 60 years and older \cite{who2026}. In a home monitoring scenario, a person who is unable to get up or reach a help button may remain on the floor without assistance. Research on prolonged time on the floor after a fall motivates monitoring what happens after the initial event \cite{analia2025}. The design problem is to detect an event, determine what evidence is available about the person's subsequent condition, and provide a timely response despite incomplete observations.
+
+The perception problem is difficult because sitting down, crouching, and intentionally lying down may resemble parts of a fall. Changes in illumination, camera placement, and visibility can further affect pose estimation. Using body trajectories supplies evidence about the order and speed of posture changes. It also allows later processing stages to operate on compact representations. A classifier still leaves open whether a person has moved, returned upright, requested help, or become unobservable.
+
+Wearable and ambient sensing, image-based classifiers, and skeleton-based temporal methods address different aspects of fall detection. Several systems deliver a direct alert after a positive classification. A direct alert has low decision latency, but treating every positive prediction as a notification can increase unnecessary alerts. Introducing a verification step creates a delay that matters when a person is unresponsive. A system therefore needs both an opportunity to verify a candidate and a deadline that does not depend on the success of dialogue.
+
+This work makes three contributions. First, it integrates three skeleton streams in a perception module and reports the measured results on Le2i. Second, it designs a closed-loop response in which a domain AI agent combines tracked post-fall cues, user replies, and a deterministic policy. Third, it specifies baselines and failure scenarios for measuring the added value and cost of verification. Section~II reviews prior work, Section~III translates domain knowledge into design decisions, Section~IV describes the proposed scheme, Section~V presents experiments and the evaluation protocol, and Section~VI concludes.
+
+\section{Related Work}
+\subsection{Fall Detection and Post-Fall Monitoring}
+Hand-designed spatiotemporal descriptors can represent changes in the shape and motion of a person during a fall \cite{charfi2013}. A depth-and-accelerometer system can draw on complementary sensing modalities \cite{kwolek2014}, while UP-Fall provides synchronized visual and sensor inputs for model development \cite{martinez2019}. In a camera-based home system, the detection pipeline must contend with ambiguous activities of daily living (ADL) and track interruptions. Zobi \emph{et al.} study augmentation and inference-time aggregation under rotated or occluded views \cite{zobi2025}. Such experiments address robustness of the detector under particular benchmark conditions. They do not establish how an alert is handled once an event has been detected.
+
+A long-lie monitoring pilot considers sustained floor-level observations using a privacy-preserving approach and healthy volunteers \cite{analia2025}. This line of work motivates tracking time on the floor and distinguishing an observed recovery from a gap in observation. A person who moves after a fall may still need assistance, and a motionless or partially obscured person may be unable to answer. Combining temporal evidence and a short check-in makes the event easier to interpret. The response procedure also needs independent handling of missing observations.
+
+\subsection{Skeleton Modeling and Safety Control}
+Two-stream adaptive graph convolution models the joints and bones of a skeleton as connected structures \cite{shi2019}. A temporal attention branch can capture relationships across distant frames, and a graph temporal convolution branch can encode short movements. Squeeze-and-excitation (SE) uses context from a feature map to reweight its channels \cite{hu2018}. Privacy-preserving edge processing and multilevel feature fusion have also been explored for fall detection \cite{mobsite2024}. The proposed system combines skeleton modeling with a separate response policy and sends the language service a structured event summary. Table~\ref{tab:lit} summarizes how the reviewed evidence informs that design.
+
+\begin{table*}[t]
+\caption{Article Summary: AI Methods, Care-Domain Knowledge, and Remaining Gaps}
+\label{tab:lit}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}p{0.09\textwidth}YYYYYY@{}}
+\toprule
+Ref., year & Problem & AI method & Care-domain knowledge & Dataset or evidence & Finding & Limitation for this project\\
+\midrule
+\cite{analia2025}, 2025 & Prolonged time on the floor & Pose-derived features and ensemble classification & Time on the floor gives context after a fall & Healthy-subject pilot & Demonstrates feasibility of long-lie monitoring & Limited evidence for natural falls and user dialogue\\
+\cite{zobi2025}, 2025 & View changes and occlusion & Skeleton GCN with augmentation and inference-time aggregation & Poor visibility can hide discriminative motion & Public fall data with view and occlusion tests & Reports improved robustness to degraded views & No response and recovery workflow evaluated\\
+\cite{mobsite2024}, 2024 & Privacy in home fall monitoring & Edge processing and hierarchical feature fusion & Minimize exposure of identifiable imagery & Fall detection and classification benchmarks & Demonstrates edge-based privacy-preserving classification & No interactive post-fall verification evaluated\\
+\cite{shi2019}, 2019 & Skeleton action recognition & Joint and bone adaptive graph convolution & Joint displacement and bone configuration describe different body cues & NTU RGB+D and Kinetics-Skeleton & Reports gains from adaptive graph learning and two input streams & Action labels provide no direct evidence about help needs\\
+\cite{who2026}, 2026 & Global burden of falls & Population-level health estimates & Older adults bear a large share of fatal outcomes & Global Health Estimates, 2023 & About 842,000 estimated deaths & No individual-event or device-performance evidence\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Domain Analysis}
+\subsection{Five Design Principles}
+\textbf{Temporal evidence.} A fall can involve rapid descent, change in body orientation, and contact with a lower surface. A window of skeleton observations supplies information that a single pose omits.
+
+\textbf{Missed falls and unnecessary alerts.} A useful system must track both types of error. We report class-specific recall for perception and plan to count unnecessary alerts per monitored person-day for the response system.
+
+\textbf{Separate perception and response.} DLFD estimates the action class. The response agent evaluates a different question using additional observations, such as whether the person requests assistance. The event then follows a predefined transition policy.
+
+\textbf{Observe what happens after the fall.} Continued ground-level posture, movement, and a change toward upright posture give the policy evidence for follow-up. When tracking is lost, it records the gap as unknown.
+
+\textbf{Evaluate transfer to the target setting.} Viewpoint, lighting, occlusion, and the range of ordinary household activities can differ between a labeled benchmark and deployment. Benchmark clip results motivate separate cross-scene and continuous-stream evaluation.
+
+\subsection{Three Design Debates}
+\textbf{Direct alerts versus verification.} A direct notification minimizes processing time. Verification can resolve an ambiguous event or capture a request for help \cite{analia2025}. The proposed policy supports immediate escalation for explicit help and places a deadline on follow-up. The open question is how the chosen deadline affects missed events, notification burden, and delay in representative settings.
+
+\textbf{Benchmark scores versus deployment evidence.} Grouped benchmark evaluation supports comparison under a reproducible protocol. View and occlusion studies show why changing the observation conditions can affect skeleton reasoning \cite{zobi2025}. We use the benchmark for DLFD and reserve claims about continuous operation for scene-disjoint testing.
+
+\textbf{Language model autonomy versus a deterministic policy.} Free-form language interpretation can cover replies outside a keyword list, while fixed transitions make routing and timeout behavior testable. The language model proposes a constrained intent and the policy selects the action. How reliably the interpretation layer handles speech variation and conflicting cues remains an empirical question.
+
+\subsection{Ten Questions for Design Review}
+The following questions connect the domain review to implementation and testing.
+\begin{enumerate}
+\item Why can a fast sit-down resemble a fall at the window level?
+\item What cues distinguish an intentional lie-down from an abrupt collapse?
+\item How does a longer temporal confirmation window affect delay?
+\item What observations distinguish recovery from leaving camera view?
+\item When should a reassuring reply be insufficient to resolve an event?
+\item How does the system handle an explicit request for help during pose loss?
+\item Which actions must continue when speech recognition or the LLM is unavailable?
+\item How should replayed frames or duplicate updates affect an active event?
+\item What evidence is needed to generalize a detector to a different home?
+\item Which metrics reveal whether verification reduces alert burden without increasing missed falls?
+\end{enumerate}
+
+\section{Proposed Scheme}
+\subsection{Eight-Module Architecture}
+Figure~\ref{fig:sys} illustrates the architecture.
+\textbf{(1) Application scenario.} An indoor camera monitors one primary person in an independent-living or assisted-care setting.
+\textbf{(2) Input.} The dashboard accepts a webcam or uploaded video and supports text and voice replies.
+\textbf{(3) Planner and reasoning.} The Fall Response Orchestrator manages event state, selects interaction tools, and applies policy transitions.
+\textbf{(4) Data acquisition.} Video frames arrive through a WebSocket. User replies use an HTTP endpoint. Session and event identifiers associate skeleton observations, dialogue, and logs.
+\textbf{(5) Analytics engine.} Pose estimation provides a skeleton buffer to DLFD. A post-fall tracker estimates visibility, posture, movement, ground-level duration, and recovery.
+\textbf{(6) Domain knowledge.} Care rules interpret sustained inactivity, recovery cues, explicit help, and observation gaps.
+\textbf{(7) Decision.} The policy maps validated evidence to follow-up, clarification, escalation, or closure.
+\textbf{(8) Output and interaction.} The dashboard shows RGB and skeleton views, provides speech-to-text and text-to-speech, and displays the event timeline and simulated SMS and phone outcomes.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+n/.style={draw,rounded corners=1pt,align=center,minimum width=35mm,
+minimum height=8mm,inner sep=2pt,font=\footnotesize},
+a/.style={-{Latex[length=1.45mm]},semithick}]
+\node[n] (u) at (0,0) {(1) Care scenario};
+\node[n] (i) at (4,0) {(2) Video, text, voice};
+\node[n] (p) at (0,-1.18) {(3) Event orchestrator};
+\node[n] (d) at (4,-1.18) {(4) Session data};
+\node[n] (m) at (0,-2.36) {(5) Pose, DLFD,\\post-fall analytics};
+\node[n] (k) at (4,-2.36) {(6) Care rules\\and risk evidence};
+\node[n] (s) at (0,-3.54) {(7) Deterministic policy};
+\node[n] (o) at (4,-3.54) {(8) Dashboard, dialogue,\\simulated notifications};
+\draw[a] (u)--(i);
+\draw[a] (i)--(d);
+\draw[a] (d)--(p);
+\draw[a] (p)--(m);
+\draw[a] (m)--(k);
+\draw[a] (m)--(s);
+\draw[a] (k)--(s);
+\draw[a] (s)--(o);
+\end{tikzpicture}
+\caption{Eight-module architecture. The orchestrator joins video-derived observations with dialogue and event context. The policy governs notification.}
+\label{fig:sys}
+\end{figure}
+
+\subsection{DLFD and Event Evidence}
+Let $\mathbf{j}_{t,v}$ denote the normalized planar coordinates of joint $v$ at frame $t$. With $\pi(v)$ the skeletal parent of joint $v$, the bone and motion descriptors are
+\begin{align}
+\mathbf{b}_{t,v}&=\mathbf{j}_{t,v}-\mathbf{j}_{t,\pi(v)},\\
+\mathbf{m}_{t,v}&=\mathbf{j}_{t,v}-\mathbf{j}_{t-1,v},\quad t>1 .
+\end{align}
+DLFD uses a lightweight joint--bone adaptive graph convolutional expert, a bone Transformer, and a motion graph temporal convolutional network with SE. The expert predictions provide entropy, inverse margin, and inverse top-class confidence. A gate maps these descriptors to weights for the feature embeddings. If $\mathbf{h}_i$ is expert $i$'s embedding and $\mathbf{u}$ concatenates the descriptors, then
+\begin{align}
+\boldsymbol{\alpha}&=\operatorname{softmax}(g(\mathbf{u})),&
+\mathbf{h}_{\rm fuse}&=\sum_{i=1}^{3}\alpha_i\mathbf{h}_i.
+\end{align}
+The final classifier outputs ADL and fall probabilities. When $p_{\rm fall}\geq\theta_{\rm fall}$ for a valid window, the orchestrator opens a candidate event. Subsequent windows update event evidence as the user's action changes. Model version and threshold are configuration values for subsequent deployment tests.
+
+The event context carries identifiers, time, state, class scores, tracking quality, ground-level duration, movement, recovery evidence, replies, risk, and notification outcomes. The language service receives the required event summary and reply. The RGB preview belongs to the dashboard path. An event identifier ties replies and alert outcomes to the correct fall candidate. Video, transcript, and event-record retention require separate deployment choices.
+
+\subsection{Dialogue, State Transitions, and Fallback}
+Figure~\ref{fig:flow} shows candidate processing. Four risk levels (\intent{LOW}, \intent{MEDIUM}, \intent{HIGH}, and \intent{EMERGENCY}) support policy decisions. The agent prompts the user by voice or text. A validated language interface returns intents such as \intent{SAFE}, \intent{HELP}, \intent{UNCERTAIN}, \intent{INFO}, and \intent{UNKNOWN}. The orchestrator assigns \intent{NO\_RESPONSE} when a deadline expires. A reassuring reply can reduce concern, with unresolved observations keeping the event open. Clarification is bounded by the response deadline.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+n/.style={draw,rounded corners=1pt,align=center,inner sep=2pt,
+font=\footnotesize,minimum width=37mm,minimum height=6.3mm},
+a/.style={-{Latex[length=1.45mm]},semithick},
+l/.style={fill=white,inner sep=1pt,font=\scriptsize}]
+\node[n] (a0) at (0,0) {Video and skeleton window};
+\node[n] (a1) at (0,-0.91) {DLFD fall score $\geq\theta_{\rm fall}$?};
+\node[n] (a2) at (0,-1.85) {Open event and track recovery};
+\node[n] (a3) at (0,-2.80) {Voice/text check and policy};
+\node[n,minimum width=27mm] (a4) at (-2.42,-3.89) {Close and log};
+\node[n,minimum width=33mm] (a5) at (1.06,-3.89) {Simulate alert and log};
+\draw[a] (a0)--(a1);
+\draw[a] (a1)--node[l]{yes}(a2);
+\draw[a] (a1.east)--++(0.93,0) node[l,above]{no}|-(a0.east);
+\draw[a] (a2)--(a3);
+\draw[a] (a3.west)-|node[l,pos=0.25,above]{resolved}(a4.north);
+\draw[a] (a3.south)--++(0,-0.19)-|node[l,pos=0.43,above]{escalate}(a5.north);
+\draw[a] (a3.east)--++(0.93,0) node[l,above]{follow up}|-(a2.east);
+\end{tikzpicture}
+\caption{Fall verification flow. An active event receives timer and reply updates during interruptions in pose or speech input.}
+\label{fig:flow}
+\end{figure}
+
+An explicit request for help or a policy-defined high-priority condition can lead to immediate simulated notification. If an event remains unresolved and the person does not respond, the timeout policy determines escalation. Pose loss preserves uncertainty. Speech recognition failure permits a retry or text entry. Rule-based handling remains available during a language service failure. Algorithm~1 describes the event-driven design, including timer progression independent of frame validity and event-linked notification records.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\columnwidth}{@{}rY@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Algorithm 1. Fall Response Orchestrator}}\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Input:} video samples, user replies, timer ticks}\\
+\multicolumn{2}{@{}l}{\textbf{Output:} updated event, log, and simulated action}\\
+\midrule
+01 & On a valid frame, estimate the primary skeleton and update the temporal buffer.\\
+02 & When a window becomes available, infer the ADL and fall scores.\\
+03 & If idle and the score meets the threshold, open a candidate and start its timers.\\
+04 & If no event is open, return to monitoring.\\
+05 & Update posture, movement, and recovery evidence. If pose is lost, record tracking as unknown.\\
+06 & Issue a voice or text check-in when requested by policy.\\
+07 & Interpret replies with the validated language interface or the rule-based fallback.\\
+08 & On timer ticks, evaluate the deadline independently of the video and dialogue services.\\
+09 & Evaluate risk, intent, recovery evidence, and timeout under the transition policy.\\
+10 & Apply and log the transition. Simulate an authorized alert once per event and action type.\\
+11 & Continue tracking or close the event according to the new state.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Example Event}
+A user might say, \textquotedblleft I am in pain, but I think I can get up.\textquotedblright\ The dialogue module can classify the reply as uncertain. If post-fall analytics still indicate a sustained ground-level posture, the event remains open. A missing reply, a language service error, and verified recovery supply different evidence to the policy. Logging the decision and timestamp supports review of the elapsed time and the action taken.
+
+\section{Experiments and Discussion}
+\subsection{Measured Perception Performance}
+We evaluate DLFD on the Le2i fall detection dataset \cite{charfi2013}. The experiment uses three seeds (42, 123, and 2026) and five folds, producing 15 seed--fold observations. The binary task distinguishes falls from ADL. Sensitivity is recall for falls, and specificity is recall for ADL. Balanced accuracy averages the two recalls. Macro-F1 gives equal weight to each class. The receiver operating characteristic AUC (ROC-AUC) and precision--recall AUC (PR-AUC) describe ranking across decision thresholds.
+
+\begin{table}[t]
+\caption{Measured DLFD Performance on Le2i}
+\label{tab:dl}
+\centering\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Metric & Mean $\pm$ SD (\%)\\
+\midrule
+Accuracy & $94.44\pm3.65$\\
+Balanced accuracy & $94.11\pm3.68$\\
+Sensitivity & $91.58\pm6.41$\\
+Specificity & $96.64\pm5.80$\\
+Macro-F1 & $94.32\pm3.69$\\
+ROC-AUC & $97.58\pm2.90$\\
+PR-AUC & $97.11\pm3.94$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:dl} shows that sensitivity is 5.06 percentage points below specificity at the evaluated operating point. Thus, some true falls will fail to open candidates. Post-fall verification acts on detected candidates, so a response-layer experiment should count misses from the perception stage alongside misses caused by the policy. Comparisons at the response layer should reuse the same DLFD model and threshold so that differences in notification rates are interpretable.
+
+ROC-AUC and PR-AUC indicate strong ranking on the evaluated clips. The fold variation and the difference between clip and continuous-stream inputs limit the use of these results to choose an operating threshold for a new home. In particular, frame rates, viewpoint, visibility, ADL frequencies, and the distribution of staged versus natural falls can change the observed error rates. Continuous recordings and event-level annotations are required to estimate false notifications per monitored day.
+
+\subsection{Planned System Comparison}
+We propose four matched configurations: (B1) DLFD followed by a direct alert, (B2) DLFD with post-fall monitoring, (B3) the same monitoring with rule-based dialogue and a state machine, and (P) the full LLM-assisted agent with the same response policy. The B1--B2 comparison quantifies the effect of observing post-fall cues. B2--B3 adds structured user input, and B3--P isolates the language interpretation mechanism when the transition policy is held fixed.
+
+Each configuration will receive the same recorded events and equivalent reply or failure inputs. Scenario labels and target outcomes should be determined before running a configuration. For live scenarios, replay of annotated event traces permits matched fault conditions and repeatable timing. Table~\ref{tab:cases} lists the examples used to verify the routing logic. Real emergency services are outside the prototype experiment.
+
+\begin{table}[t]
+\caption{Planned End-to-End Scenarios and Expected Behavior}
+\label{tab:cases}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{0.31\columnwidth}Y@{}}
+\toprule
+Scenario & Expected policy behavior\\
+\midrule
+Routine ADL & Remain in monitoring or resolve a candidate without notification when evidence supports closure.\\
+Fall with safe reply & Continue observing recovery and close once justified by the event evidence.\\
+Fall with help reply & Escalate promptly and record the simulated notification.\\
+Ambiguous reply & Keep the event active and clarify within the deadline.\\
+Unresolved, no reply & Invoke the deterministic timeout and follow escalation policy.\\
+Service or tracking failure & Record unavailable inputs, use fallback, and continue deadline handling.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Metrics and Fault Injection}
+System evaluation will report event sensitivity, unnecessary alerts per monitored person-day, and time from annotated fall onset to first simulated notification. Reporting the median and upper-tail latency captures both typical behavior and the impact of timeouts. A fall that produces no alert should count against event sensitivity. A separately reported rate for misses avoids drawing conclusions from latency measured only among successfully alerted events. Dialogue metrics include intent Macro-F1 and recall for explicit help requests. Policy metrics include escalation accuracy, fallback completion rate, and the fraction of high-priority events handled within the configured deadline.
+
+Fault-injection cases include temporary pose loss, speech-recognition failure, invalid language output, language API unavailability, network interruption, and notification failure. The evaluation should verify that the state machine continues to advance on time even when no new valid frames arrive. Offline ablations can disable specific timeout or fallback mechanisms to identify their effect under the same fault sequence. Repeated messages can also be replayed to check whether one event produces duplicate notifications.
+
+For event matching, each annotated fall should be associated with at most one initial simulated notification inside a prespecified time interval. Repeated actions for the same event should be accounted for separately when estimating caregiver workload. A matched analysis should use the same recordings, operating threshold, and deadlines for all applicable configurations. Scene and subject identifiers should be retained so performance can be examined under held-out camera conditions and different patterns of daily activity.
+
+The expected trade-off is that verification could reduce unnecessary alerts while adding decision time on some candidates. Prompt escalation for clear requests and independent deadlines target this trade-off. This hypothesis requires comparison of event-level sensitivity, notification counts, and timing under matched conditions. The measured Le2i results establish the perception baseline for that evaluation.
+
+\section{Conclusion}
+This work integrates a skeleton-based DLFD detector, post-fall analytics, a conversational AI agent, and deterministic response control in a web prototype. The perception module achieved 94.11\% balanced accuracy and 91.58\% sensitivity on Le2i. The architecture links each candidate, follow-up observation, user response, and simulated notification in an event record. The results quantify clip classification, while the proposed scenario and fault-injection protocol will test whether the broader workflow improves event handling. Future work will assess cross-scene performance, ambiguous speech, continuous timing, and fallback reliability before evaluating deployment with a care provider.
+
+% Add a corresponding-author email if required by the submission system.
+\begin{thebibliography}{00}
+
+\bibitem{who2026}
+World Health Organization, \textquotedblleft Falls,\textquotedblright\ Oct. 21, 2026. [Online]. Available: \url{https://www.who.int/news-room/fact-sheets/detail/falls}
+
+\bibitem{analia2025}
+R. Analia, A. Forster, S.-Q. Xie, and Z. Zhang, \textquotedblleft Privacy-preserving approach for early detection of long-lie incidents: A pilot study with healthy subjects,\textquotedblright\ \emph{Sensors}, vol.~25, no.~12, Art. no.~3836, 2025, doi: 10.3390/s25123836.
+
+\bibitem{charfi2013}
+I. Charfi, J. Miteran, J. Dubois, M. Atri, and R. Tourki, \textquotedblleft Optimized spatio-temporal descriptors for real-time fall detection: Comparison of support vector machine and Adaboost-based classification,\textquotedblright\ \emph{J. Electron. Imaging}, vol.~22, no.~4, Art. no.~041106, 2013, doi: 10.1117/1.JEI.22.4.041106.
+
+\bibitem{kwolek2014}
+B. Kwolek and M. Kepski, \textquotedblleft Human fall detection on embedded platform using depth maps and wireless accelerometer,\textquotedblright\ \emph{Comput. Methods Programs Biomed.}, vol.~117, no.~3, pp.~489--501, 2014, doi: 10.1016/j.cmpb.2014.09.005.
+
+\bibitem{martinez2019}
+L. Mart\'inez-Villase\~nor, H. Ponce, J. Brieva, E. Moya-Albor, J. N\'u\~nez-Mart\'inez, and C. Pe\~nafort-Asturiano, \textquotedblleft UP-Fall Detection Dataset: A multimodal approach,\textquotedblright\ \emph{Sensors}, vol.~19, no.~9, Art. no.~1988, 2019, doi: 10.3390/s19091988.
+
+\bibitem{zobi2025}
+M. Zobi, L. Bolzani, Y. Tabii, and R. Oulad Haj Thami, \textquotedblleft Robust 3D skeletal joint fall detection in occluded and rotated views using data augmentation and inference-time aggregation,\textquotedblright\ \emph{Sensors}, vol.~25, no.~21, Art. no.~6783, 2025, doi: 10.3390/s25216783.
+
+\bibitem{shi2019}
+L. Shi, Y. Zhang, J. Cheng, and H. Lu, \textquotedblleft Two-stream adaptive graph convolutional networks for skeleton-based action recognition,\textquotedblright\ in \emph{Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)}, 2019, pp.~12026--12035, doi: 10.1109/CVPR.2019.01230.
+
+\bibitem{hu2018}
+J. Hu, L. Shen, and G. Sun, \textquotedblleft Squeeze-and-excitation networks,\textquotedblright\ in \emph{Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)}, 2018, pp.~7132--7141.
+
+\bibitem{mobsite2024}
+S. Mobsite, N. Alaoui, M. Boulmalf, and M. Ghogho, \textquotedblleft A privacy-preserving AIoT framework for fall detection and classification using hierarchical learning with multilevel feature fusion,\textquotedblright\ \emph{IEEE Internet Things J.}, vol.~11, no.~15, pp.~26531--26547, 2024, doi: 10.1109/JIOT.2024.3398782.
+
+\end{thebibliography}
+\end{document}
