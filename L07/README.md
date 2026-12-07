@@ -1,17 +1,17 @@
-# AI Security - Lab 03 (L03): CWA 台灣自動氣象站觀測地圖與 PostgreSQL 系統
+# AI Security - Lab 07 (L07): CWA 台灣自動氣象站觀測地圖與 PostgreSQL 系統
 
-本專案實作了中央氣象署（CWA）自動氣象站開放資料介接、PostgreSQL 雲端資料庫儲存、台灣行政區 Leaflet 互動地圖可視化、動態溫度色階 Marker、以及 Vercel 自動部署與 Cron 定時排程同步。
+本專案複製自 Lab 03 (L03)，實作中央氣象署（CWA）自動氣象站開放資料介接、PostgreSQL 雲端資料庫儲存、台灣行政區 Leaflet 互動地圖可視化、動態溫度色階 Marker、以及 Vercel 自動部署與 Cron 定時排程同步，作為 Lab 07 網站安全評估與強化練習的程式碼基礎。
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Lab%2003%20Hub-00d4ff?style=for-the-badge&logo=github)](https://aaronh945.github.io/AI_Security_HW/L03/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Lab%2007%20Hub-00d4ff?style=for-the-badge&logo=github)](https://aaronh945.github.io/AI_Security_HW/L07/)
 
 ---
 
 ## 🌐 成果預覽與 Live Demo
 
-- **Lab 03 展示頁**: [https://aaronh945.github.io/AI_Security_HW/L03/](https://aaronh945.github.io/AI_Security_HW/L03/)
+- **Lab 07 展示頁**: [https://aaronh945.github.io/AI_Security_HW/L07/](https://aaronh945.github.io/AI_Security_HW/L07/)
 - **Main Hub (總目錄)**: [https://aaronh945.github.io/AI_Security_HW/](https://aaronh945.github.io/AI_Security_HW/)
 
-![L03 CWA Weather Map Preview](screenshot.png)
+![L07 CWA Weather Map Preview](screenshot.png)
 
 ---
 
@@ -49,7 +49,7 @@
 ## 📂 目錄架構
 
 ```text
-L03/
+L07/
 ├── index.html            # 台灣氣象站 Leaflet 地圖主頁面
 ├── style.css             # STARK HUD 科幻主題與響應式樣式
 ├── app.js                # 地圖渲染、測站標記、溫度色階、資料篩選邏輯
@@ -58,7 +58,7 @@ L03/
 ├── .env.example          # 環境變數設定範例
 ├── sql/
 │   └── schema.sql        # PostgreSQL 資料表結構定義檔
-└── README.md             # Lab 03 專案說明文件
+└── README.md             # Lab 07 專案說明文件
 ```
 
 ---
