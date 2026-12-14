@@ -18,7 +18,7 @@ This repository contains homework assignments, lab exercises, and projects for t
 | **Lab 04_2 (L04_2)** | Top 5 特徵選擇演算法分析套件 (8 大機器學習迴歸資料集 + 智慧 Kaggle 資料集載入與分類/迴歸檢測) | [Visit Lab 04_2](https://aaronh945.github.io/AI_Security_HW/L04_2/) |
 | **Lab 05 (L05)** | 智慧跌倒監控與緊急應變系統 — AI Agent Spotlight Summary & A4 橫向視覺化資訊圖表 | [Spotlight Summary](L05/spotlight_summary.md) / [Infographic](L05/fall_monitoring_proposal_spotlight_A4_landscape.svg) |
 | **Lab 06 (L06)** | ICEIB IEEE 研討會論文稿件 (*Intelligent Fall Monitoring and Emergency Response Using Skeleton-Based Detection and an AI Agent*) | [PDF Manuscript](L06/iceib_fall_monitoring.pdf) / [LaTeX Source](L06/iceib_fall_monitoring.tex) |
-| **Lab 07 (L07)** | CWA 台灣氣象站觀測地圖與 PostgreSQL 系統 (複製自 L03，作為網站安全評估與強化練習專案) | [Visit Lab 07](https://aaronh945.github.io/AI_Security_HW/L07/) |
+| **Lab 07 (L07)** | CWA 台灣氣象站觀測地圖與 PostgreSQL 系統 (複製自 L03_1 Python + Vercel 版) | [Visit Lab 07](https://aaronh945.github.io/AI_Security_HW/L07/) |
 | **Final Project** | Capstone Final Project Hub | *Standby / Pending* |
 
 ![STARK HUD Main Hub Preview](screenshot.png)
@@ -111,13 +111,22 @@ AI_Security_HW/
 │   ├── iceib_fall_monitoring.tex # IEEEtran LaTeX 論文原始碼
 │   └── iceib_fall_monitoring.pdf # 編譯完成之論文 PDF
 │
-├── L07/              # Lab / Homework 07 (CWA 台灣氣象站地圖 - 網站安全評估專案，基於 L03)
-│   ├── index.html    # Leaflet 台灣氣象站地圖
-│   ├── style.css     # HUD 樣式與溫度色階
-│   ├── app.js        # 地圖 Marker 渲染與遙測邏輯
+├── L07/              # Lab / Homework 07 (CWA 台灣氣象站地圖，基於 L03_1 Python + Vercel 版)
+│   ├── index.html    # Leaflet 台灣氣象站地圖主頁面
+│   ├── style.css     # 科幻 HUD 樣式
+│   ├── app.js        # 地圖互動與 Python API 串接
+│   ├── server.py     # 本地 Python 開發伺服器 (包含 API 與靜態資源)
+│   ├── requirements.txt # Python 依賴 (psycopg2-binary, requests)
+│   ├── vercel.json   # Vercel Python Runtime 配置
 │   ├── taiwan-counties.json # 台灣行政區 GeoJSON
 │   ├── screenshot.png# L07 預覽截圖
 │   ├── .env.example  # 環境變數設定範例
+│   ├── api/          # Vercel Python Serverless Functions
+│   │   ├── weather.py# /api/weather 氣象觀測資料端點
+│   │   └── sync.py   # /api/sync 同步至 PostgreSQL 端點
+│   ├── lib/          # Python 後端核心模組
+│   │   ├── cwa.py    # CWA API 介接與清洗
+│   │   └── db.py     # PostgreSQL 連線池與自動 Schema
 │   ├── sql/schema.sql# PostgreSQL DDL
 │   └── README.md     # L07 文件與部署步驟
 │

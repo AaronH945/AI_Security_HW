@@ -1,96 +1,149 @@
-# AI Security - Lab 07 (L07): CWA 台灣自動氣象站觀測地圖與 PostgreSQL 系統
+# AI Security - Lab 07 (L07): CWA 台灣自動氣象站觀測地圖 (Python + Vercel Edition)
 
-本專案複製自 Lab 03 (L03)，實作中央氣象署（CWA）自動氣象站開放資料介接、PostgreSQL 雲端資料庫儲存、台灣行政區 Leaflet 互動地圖可視化、動態溫度色階 Marker、以及 Vercel 自動部署與 Cron 定時排程同步，作為 Lab 07 網站安全評估與強化練習的程式碼基礎。
+本專案複製自 **Lab 03_1 (Python Serverless + Vercel 全端版本)**。後端採用 **Python 3.9+** 實作中央氣象署（CWA）開放資料 API 介接、PostgreSQL 雲端資料庫持久化與 Vercel Python Serverless Functions 部署架構，並搭配 STARK HUD 科幻風格 Leaflet 台灣 GIS 地圖前端。
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Lab%2007%20Hub-00d4ff?style=for-the-badge&logo=github)](https://aaronh945.github.io/AI_Security_HW/L07/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Lab%2007%20Python-00d4ff?style=for-the-badge&logo=python)](https://aaronh945.github.io/AI_Security_HW/L07/)
 
 ---
 
-## 🌐 成果預覽與 Live Demo
+## 🌐 成果預覽與 Demo
 
-- **Lab 07 展示頁**: [https://aaronh945.github.io/AI_Security_HW/L07/](https://aaronh945.github.io/AI_Security_HW/L07/)
-- **Main Hub (總目錄)**: [https://aaronh945.github.io/AI_Security_HW/](https://aaronh945.github.io/AI_Security_HW/)
+- **Vercel Live (含 Python 即時 CWA API)**: [https://ai-security-hw.vercel.app/](https://ai-security-hw.vercel.app/)（API: [https://ai-security-hw.vercel.app/api/weather](https://ai-security-hw.vercel.app/api/weather)）
+- **Lab 07 (GitHub Pages)**: [https://aaronh945.github.io/AI_Security_HW/L07/](https://aaronh945.github.io/AI_Security_HW/L07/)
+- **Lab 03 (Node.js Edition)**: [https://aaronh945.github.io/AI_Security_HW/L03/](https://aaronh945.github.io/AI_Security_HW/L03/)
+- **Main Hub (課程總首頁)**: [https://aaronh945.github.io/AI_Security_HW/](https://aaronh945.github.io/AI_Security_HW/)
 
-![L07 CWA Weather Map Preview](screenshot.png)
+![L03_1 Python CWA Map Preview](screenshot.png)
+
+---
+
+## 🔄 L03 (JavaScript) 與 L03_1 (Python) 技術架構對比
+
+| 比較項目 | L03 (JavaScript / Node.js) | L03_1 (Python + Vercel) |
+| :--- | :--- | :--- |
+| **後端語言** | JavaScript (Node.js 18+) | **Python 3.9+** |
+| **Serverless 執行環境** | Vercel Node.js Runtime (`@vercel/node`) | **Vercel Python Runtime (`@vercel/python`)** |
+| **氣象 API 擷取模組** | `lib/cwa.js` (原生 `https`) | **`lib/cwa.py` (`urllib` / `requests`)** |
+| **資料庫連線與 ORM** | `lib/db.js` (`pg` Pool) | **`lib/db.py` (`psycopg2-binary` / `pg8000`)** |
+| **查詢端點 (`/api/weather`)** | `api/weather.js` (Express-style handler) | **`api/weather.py` (`BaseHTTPRequestHandler`)** |
+| **定時同步端點 (`/api/sync`)** | `api/sync.js` (Cron Handler) | **`api/sync.py` (`BaseHTTPRequestHandler`)** |
+| **本地開發伺服器** | `npx serve` / Node.js | **`python server.py` (內建零依賴開發伺服器)** |
+| **套件相依清單** | `package.json` | **`requirements.txt`** |
 
 ---
 
 ## ✨ 核心功能特色
 
-1. **中央氣象署 CWA API 串接**：
-   - 介接 CWA 自動氣象站觀測資料（`O-A0001-001` 與 `O-A0003-001`）。
-   - 自動過濾清洗缺測值（`-99`, `-999`）並標準化氣溫、濕度、累積雨量、風速與經緯度。
-2. **PostgreSQL 雲端資料庫持久化**：
-   - 自動建表（`stations`、`weather_records`、`sync_logs`）。
-   - 支援自動 Upsert 測站資訊與唯一觀測記錄，支援 Vercel Postgres、Neon、Supabase、Railway 等標準 PostgreSQL。
-3. **台灣 GIS 地圖與縣市天氣縮圖總覽 (GIS Overview & Weather Thumbnails)**：
-   - 預設總覽模式於 GIS 地圖上以高科技科幻 HUD 縮圖標籤呈現各縣市天氣概況。
-   - 縮圖依實測天候動態呈現：**晴天**（☀️ 太陽）、**晴時多雲**（⛅ 太陽與雲）、**雨天**（🌧️ 下雨）、**多雲陰天**（☁️ 雲）、**雷雨**（⛈️）。
-4. **GIS 點擊縣市互動與測站細節展開 (Interactive County Drilldown)**：
-   - 使用者點選 GIS 地圖上的任一縣市區塊或縮圖標籤時，地圖自動平滑聚焦至該縣市邊界。
-   - 展開顯示該縣市轄區內所有詳細測站 Marker、平均氣溫、平均濕度、累積降雨與測站清單。
-   - 提供「◀ 返回全島總覽」隨時無縫返回 22 縣市縮圖總覽視角。
-5. **精準經緯度 Marker 與動態溫度色階**：
-   - **< 15°C**：冰藍色 (`#1e90ff`)
-   - **15 ~ 20°C**：青綠色 (`#00e5ff`)
-   - **20 ~ 25°C**：翡翠綠 (`#00e676`)
-   - **25 ~ 30°C**：暖黃色 (`#ffd600`)
-   - **30 ~ 35°C**：橙紅色 (`#ff6d00`)
-   - **&ge; 35°C**：酷熱紅色 (`#ff1744`)
-6. **點擊 Marker 即時彈出卡片與側邊欄遙測**：
-   - 點擊測站即刻顯示測站名稱、縣市、鄉鎮區、即時氣溫（°C）、相對濕度（%）、累積雨量（mm）及觀測時間。
-7. **Vercel 自動部署與 Cron 定時排程**：
-   - 內建 `vercel.json`，配置每 10 分鐘自動執行 `/api/sync` 更新資料庫。
-8. **即時遙測與最後成功更新時間顯示**：
-   - 頂部狀態列即時顯示最後同步時間與資料來源狀態（PostgreSQL / CWA Direct / Local Cache）。
+1. **🐍 Python 驅動的 CWA Open Data 串接與資料清洗**：
+   - 介接中央氣象署 `O-A0001-001`（自動氣象站）與 `O-A0003-001`（局屬氣象站）。
+   - Python 模組自動過濾無效缺測碼（`-99`, `-999`），精確標準化氣溫、相對濕度、累積雨量、風速、經緯度與海拔高度。
+2. **🐘 PostgreSQL 資料庫自動遷移與 Upsert**：
+   - Python `lib/db.py` 具備自動建表功能（`init_schema()`），支援 `stations`、`weather_records`、`sync_logs`。
+   - 採用高效能 `execute_batch` 進行批次 Upsert，相容 Vercel Postgres、Neon、Supabase、Railway 等雲端資料庫。
+3. **⚡ Vercel Python Serverless 雲端原生架構**：
+   - 透過 `vercel.json` 配置 `@vercel/python` Runtime。
+   - 支援 Vercel Cron 每 10 分鐘自動觸發 `/api/sync` 更新資料庫。
+4. **🗺️ 台灣 22 縣市 GIS 地圖與即時天氣縮圖**：
+   - 預設總覽模式於地圖各縣市幾何中心呈現天氣概況標籤（☀️ 晴天、⛅ 晴時多雲、🌧️ 雨天、☁️ 陰天）。
+   - 點選任一縣市自動平滑聚焦邊界，展開轄區內所有氣象站詳細列表與平均遙測數據。
+5. **🌡️ 動態六段溫度色階 Marker**：
+   - 依即時氣溫動態呈現冰藍（<15°C）、青綠（15-20°C）、翡翠綠（20-25°C）、暖黃（25-30°C）、橙紅（30-35°C）及酷熱紅（&ge;35°C）。
+6. **💻 內建 Python 本地開發伺服器**：
+   - 執行 `python server.py` 即可在本地啟動兼具靜態前端與 Python Serverless API 的整合開發環境。
 
 ---
 
-## 📂 目錄架構
+## 📂 L03_1 目錄結構
 
 ```text
-L07/
-├── index.html            # 台灣氣象站 Leaflet 地圖主頁面
-├── style.css             # STARK HUD 科幻主題與響應式樣式
-├── app.js                # 地圖渲染、測站標記、溫度色階、資料篩選邏輯
-├── taiwan-counties.json  # 台灣行政區邊界 GeoJSON
+L03_1/
+├── index.html            # 台灣氣象站 Leaflet 地圖主頁面 (STARK HUD)
+├── style.css             # 科幻主題與響應式樣式
+├── app.js                # 前端地圖渲染、測站互動與 Python API 串接
+├── server.py             # 本地 Python 開發伺服器 (包含 API 路由與靜態伺服)
+├── requirements.txt      # Python 依賴套件 (psycopg2-binary, requests)
+├── vercel.json           # Vercel Python Runtime 與 Cron 配置
+├── taiwan-counties.json  # 台灣 22 縣市行政區邊界 GeoJSON
 ├── screenshot.png        # 介面預覽截圖
 ├── .env.example          # 環境變數設定範例
-├── sql/
-│   └── schema.sql        # PostgreSQL 資料表結構定義檔
-└── README.md             # Lab 07 專案說明文件
+├── api/                  # Vercel Python Serverless Functions
+│   ├── __init__.py
+│   ├── weather.py        # /api/weather 氣象觀測資料查詢端點
+│   └── sync.py           # /api/sync CWA 至 PostgreSQL 同步端點
+├── lib/                  # Python 後端核心模組
+│   ├── __init__.py
+│   ├── cwa.py            # CWA API 抓取、清洗與 22 縣市 Fallback 模擬資料
+│   └── db.py             # PostgreSQL 連線池、自動 DDL、批次 Upsert
+└── sql/
+    └── schema.sql        # PostgreSQL 資料表結構定義檔 (DDL)
 ```
 
 ---
 
-## ⚙️ 快速上手與部署教學
+## ⚙️ 快速上手教學
 
-### 1. 取得 CWA API 授權碼
-1. 前往 [中央氣象署氣象資料開放平臺](https://opendata.cwa.gov.tw/) 註冊會員。
-2. 進入「會員資訊」複製個人的 **API 授權碼 (Authorization Key)**。
+### 1. 本地環境執行 (Local Development)
 
-### 2. 設定 PostgreSQL 資料庫
-可使用 [Vercel Postgres](https://vercel.com/docs/storage/vercel-postgres)、[Neon](https://neon.tech/) 或 [Supabase](https://supabase.com/) 建立免費 PostgreSQL 資料庫，取得連線字串（例如 `postgres://user:password@host/db?sslmode=require`）。
+本專案內建 `server.py`，支援直接本地啟動：
 
-系統在第一次連線時會自動執行 DDL 建表，無需手動建立。
-
-### 3. 本地環境變數設定
-複製 `.env.example` 並重新命名為 `.env`：
 ```bash
-CWA_API_KEY=CWA-你的授權碼
-POSTGRES_URL=postgres://你的資料庫連線字串
+# 1. 切換至 L03_1 目錄
+cd L03_1
+
+# 2. (選用) 安裝依賴套件 (若需連線實體 PostgreSQL)
+pip install -r requirements.txt
+
+# 3. 啟動 Python 開發伺服器 (預設 Port 8000)
+python server.py
+
+# 4. 開啟瀏覽器訪問
+# 前端介面: http://localhost:8000/
+# 氣象 API:  http://localhost:8000/api/weather
+# 同步 API:  http://localhost:8000/api/sync
 ```
 
-### 4. 部署至 Vercel
-1. 將專案 Push 到 GitHub。
-2. 在 [Vercel Dashboard](https://vercel.com/) 點擊 **"Add New Project"** 並匯入此 GitHub Repository。
-3. 在專案設定中的 **Environment Variables** 新增：
+---
+
+### 2. 設定環境變數 (.env)
+
+若需串接中央氣象署即時 API 與遠端 PostgreSQL 資料庫，複製 `.env.example` 為 `.env`：
+
+```bash
+# 中央氣象署 API 授權碼 (可至 https://opendata.cwa.gov.tw/ 申請)
+CWA_API_KEY=CWA-你的授權碼
+
+# PostgreSQL 連線字串 (支援 Neon, Supabase, Vercel Postgres 等)
+POSTGRES_URL=postgres://username:password@ep-host.region.aws.neon.tech/dbname?sslmode=require
+```
+
+---
+
+### 3. 部署至 Vercel (Deploying to Vercel)
+
+1. 將專案推送到 GitHub。
+2. 登入 [Vercel Dashboard](https://vercel.com/)，點選 **"Add New Project"** 匯入此 Repository。
+3. 若將 `L03_1` 作為獨立專案部署，設定 **Root Directory** 為 `L03_1`。
+4. 在 **Environment Variables** 新增：
    - `CWA_API_KEY`: 填入中央氣象署 API 授權碼。
    - `POSTGRES_URL`: 填入 PostgreSQL 連線字串。
-4. 點擊 **Deploy**，Vercel 將自動建立 Serverless Function 及 Cron 定時排程！
+5. 點擊 **Deploy**，Vercel 將自動透過 `@vercel/python` 建置 Python Serverless Functions，並依 `vercel.json` 啟動每 10 分鐘自動排程同步！
+
+---
+
+## 📡 Python API 規格說明
+
+### 1. 氣象資料查詢 `GET /api/weather`
+- **回應內容**：最新各測站氣溫、濕度、累積雨量、經緯度與行政區。
+- **資料來源優先級**：
+  1. `python_postgresql`：優先自雲端 PostgreSQL 資料庫讀取。
+  2. `python_cwa_direct`：若未設定資料庫，直接從 CWA API 即時獲取。
+  3. `python_demo_fallback`：若無網路或金鑰，自動載入內建 22 縣市完整模擬觀測資料。
+
+### 2. 定時同步 `GET/POST /api/sync`
+- **功能**：由 Vercel Cron 或使用者手動觸發，向中央氣象署抓取最新資料並 Upsert 寫入 PostgreSQL。
 
 ---
 
 ## 📝 授權聲明
 
-本專案為 AI Security 課程作業與學術研究用途，氣象資料來源為中華民國交通部中央氣象署（CWA）開放資料。
+本專案為國立臺北科技大學資訊工程系 AI Security 課程作業與學術研究用途。氣象資料來源為中華民國交通部中央氣象署（CWA）開放資料。

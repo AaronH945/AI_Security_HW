@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="AI Security Lab 03 - CWA 台灣自動氣象站觀測系統 // GIS 縣市天氣縮圖與即時遙測">
-  <title>Lab 03: CWA 自動氣象站觀測地圖 // AI Security</title>
+  <meta name="description" content="AI Security Lab 03_1 - CWA 台灣自動氣象站觀測系統 // Python Serverless + PostgreSQL + GIS 縣市天氣縮圖與即時遙測">
+  <title>Lab 03_1: CWA 自動氣象站觀測地圖 (Python + Vercel) // AI Security</title>
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,7 +14,7 @@
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 
-  <link rel="stylesheet" href="style.css?v=20260927_06">
+  <link rel="stylesheet" href="style.css?v=20261005_py01">
 </head>
 <body data-theme="cyan">
   <!-- Ambient Atmosphere -->
@@ -34,10 +34,10 @@
         <div class="header-title-group">
           <div class="hud-tag-wrapper">
             <span class="hud-bracket">[</span>
-            <span class="hud-tag">AI SECURITY PROTOCOL // L03</span>
+            <span class="hud-tag">AI SECURITY PROTOCOL // L03_1 (PYTHON + VERCEL)</span>
             <span class="hud-bracket">]</span>
           </div>
-          <h1 class="system-title">CWA 台灣自動氣象站 GIS 遙測系統</h1>
+          <h1 class="system-title">CWA 台灣自動氣象站 GIS 遙測系統 <span style="font-size: 0.8rem; color: var(--primary); font-family: var(--font-mono); border: 1px solid var(--primary); padding: 2px 6px; border-radius: 4px; vertical-align: middle; margin-left: 8px;">🐍 PYTHON RUNTIME</span></h1>
         </div>
       </div>
 
@@ -49,10 +49,10 @@
         </div>
 
         <!-- PostgreSQL & Sync Telemetry -->
-        <div class="telemetry-box" id="sync-telemetry-box" title="最後資料庫/CWA同步狀態">
+        <div class="telemetry-box" id="sync-telemetry-box" title="Python 後端與 PostgreSQL / CWA 同步狀態">
           <div class="telemetry-indicator">
             <span class="pulse-dot" id="db-status-dot"></span>
-            <span class="telemetry-label" id="db-status-label">POSTGRESQL // CONNECTED</span>
+            <span class="telemetry-label" id="db-status-label">PYTHON SERVERLESS // CONNECTED</span>
           </div>
           <div class="telemetry-time">
             <span>最後更新: </span>
@@ -61,11 +61,11 @@
         </div>
 
         <!-- Sync Button -->
-        <button class="btn-sync" id="btn-force-sync" title="向 CWA 與 PostgreSQL 發送同步指令">
+        <button class="btn-sync" id="btn-force-sync" title="向 Python Serverless API 發送同步指令">
           <svg class="icon-sync" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
           </svg>
-          <span id="sync-btn-text">即時同步</span>
+          <span id="sync-btn-text">Python 即時同步</span>
         </button>
       </div>
     </header>
@@ -296,7 +296,7 @@
         <div class="map-hud-overlay">
           <div class="map-hud-pill" id="map-active-badge">
             <span class="hud-pill-dot"></span>
-            <span id="map-hud-status-text">GIS OVERVIEW // 22 COUNTIES</span>
+            <span id="map-hud-status-text">GIS OVERVIEW // 22 COUNTIES (PYTHON BACKEND)</span>
           </div>
           <div class="map-zoom-controls">
             <button id="btn-zoom-taiwan" title="重新聚焦台灣全島總覽">全島總覽 🇹🇼</button>
@@ -307,7 +307,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="toast">⚡ 資料已更新！</div>
+  <div id="toast" class="toast">⚡ Python 資料已更新！</div>
 
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

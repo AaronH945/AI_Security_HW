@@ -812,7 +812,7 @@ async function fetchApiWithVercelFallback(path, options) {
   const isGitHubPages = window.location.hostname.endsWith('github.io');
   const candidates = isGitHubPages
     ? [`${VERCEL_API_BASE}${path}`]
-    : [path, `${VERCEL_API_BASE}${path}`];
+    : [path, path.replace(/^\//, ''), `${VERCEL_API_BASE}${path}`];
 
   for (const url of candidates) {
     try {
@@ -854,13 +854,13 @@ async function fetchWeatherData(isManual = false) {
     } else {
       state.stations = FALLBACK_STATIONS;
       state.lastSyncIso = new Date().toISOString();
-      updateDBTelemetry('demo_fallback', state.lastSyncIso);
+      updateDBTelemetry('python_demo_fallback', state.lastSyncIso);
     }
 
     renderView();
 
     if (isManual) {
-      showToast(`⚡ 氣象資料同步完成！(共 ${state.stations.length} 個測站)`);
+      showToast(`⚡ Python 氣象資料同步完成！(共 ${state.stations.length} 個測站)`);
     }
   } catch (err) {
     console.error('Fetch weather error:', err);
@@ -868,7 +868,7 @@ async function fetchWeatherData(isManual = false) {
   } finally {
     if (syncBtn && isManual) {
       syncBtn.classList.remove('syncing');
-      if (syncText) syncText.textContent = '即時同步';
+      if (syncText) syncText.textContent = 'Python 即時同步';
     }
   }
 }
@@ -888,10 +888,10 @@ async function triggerSync() {
     const res = await fetchApiWithVercelFallback('/api/sync', { method: 'POST' });
     if (res && res.ok) {
       const json = await res.json();
-      showToast(`⚡ ${json.message || '同步完成'}`);
+      showToast(`⚡ ${json.message || 'Python 同步完成'}`);
     }
   } catch (err) {
-    console.warn('Manual /api/sync request exception:', err);
+    console.warn('Manual Python /api/sync request exception:', err);
   }
 
   await fetchWeatherData(true);
@@ -907,13 +907,13 @@ function updateDBTelemetry(source, isoString) {
 
   if (source === 'postgresql' || source === 'python_postgresql') {
     if (dot) dot.style.background = '#00ff66';
-    if (label) label.textContent = 'POSTGRESQL // SYNCED';
+    if (label) label.textContent = 'PYTHON POSTGRESQL // SYNCED';
   } else if (source === 'cwa_direct' || source === 'python_cwa_direct') {
     if (dot) dot.style.background = '#00d4ff';
-    if (label) label.textContent = 'CWA DIRECT // ONLINE';
+    if (label) label.textContent = 'PYTHON CWA DIRECT // ONLINE';
   } else {
     if (dot) dot.style.background = '#ffaa00';
-    if (label) label.textContent = 'GIS READY // ACTIVE';
+    if (label) label.textContent = 'PYTHON GIS DEMO // ACTIVE';
   }
 
   if (timeEl) {

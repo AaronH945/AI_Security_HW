@@ -1,4 +1,4 @@
--- CWA Weather Station & Observation Schema for PostgreSQL
+-- CWA Weather Station & Observation Schema for PostgreSQL (Python Edition)
 
 -- 1. Weather Stations Table (氣象測站基本資料表)
 CREATE TABLE IF NOT EXISTS stations (
