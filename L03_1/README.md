@@ -8,7 +8,8 @@
 
 ## 🌐 成果預覽與 Demo
 
-- **Lab 03_1 (Python Edition)**: [https://aaronh945.github.io/AI_Security_HW/L03_1/](https://aaronh945.github.io/AI_Security_HW/L03_1/)
+- **Vercel Live (含 Python 即時 CWA API)**: [https://ai-security-hw.vercel.app/](https://ai-security-hw.vercel.app/)（API: [https://ai-security-hw.vercel.app/api/weather](https://ai-security-hw.vercel.app/api/weather)）
+- **Lab 03_1 (GitHub Pages)**: [https://aaronh945.github.io/AI_Security_HW/L03_1/](https://aaronh945.github.io/AI_Security_HW/L03_1/)
 - **Lab 03 (Node.js Edition)**: [https://aaronh945.github.io/AI_Security_HW/L03/](https://aaronh945.github.io/AI_Security_HW/L03/)
 - **Main Hub (課程總首頁)**: [https://aaronh945.github.io/AI_Security_HW/](https://aaronh945.github.io/AI_Security_HW/)
 

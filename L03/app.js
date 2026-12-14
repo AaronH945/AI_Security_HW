@@ -803,6 +803,28 @@ function selectStation(st) {
   chips.forEach((c) => c.classList.remove('active'));
 }
 
+const VERCEL_API_BASE = 'https://ai-security-hw.vercel.app';
+
+/**
+ * Fetch from local/same-origin API first, or directly from Vercel API on static GitHub Pages
+ */
+async function fetchApiWithVercelFallback(path, options) {
+  const isGitHubPages = window.location.hostname.endsWith('github.io');
+  const candidates = isGitHubPages
+    ? [`${VERCEL_API_BASE}${path}`]
+    : [path, `${VERCEL_API_BASE}${path}`];
+
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, options);
+      if (res.ok) return res;
+    } catch (e) {
+      // Try next candidate
+    }
+  }
+  return null;
+}
+
 /**
  * Fetch Weather Data from API or fallback to built-in dataset
  */
@@ -817,12 +839,12 @@ async function fetchWeatherData(isManual = false) {
   try {
     let data = null;
     try {
-      const res = await fetch('/api/weather');
-      if (res.ok) {
+      const res = await fetchApiWithVercelFallback('/api/weather');
+      if (res && res.ok) {
         data = await res.json();
       }
     } catch (e) {
-      // Backend not running (e.g. static host)
+      // Backend unavailable
     }
 
     if (data && data.stations && data.stations.length > 0) {
@@ -863,8 +885,8 @@ async function triggerSync() {
   }
 
   try {
-    const res = await fetch('/api/sync', { method: 'POST' });
-    if (res.ok) {
+    const res = await fetchApiWithVercelFallback('/api/sync', { method: 'POST' });
+    if (res && res.ok) {
       const json = await res.json();
       showToast(`⚡ ${json.message || '同步完成'}`);
     }
@@ -883,10 +905,10 @@ function updateDBTelemetry(source, isoString) {
   const label = document.getElementById('db-status-label');
   const timeEl = document.getElementById('last-sync-time');
 
-  if (source === 'postgresql') {
+  if (source === 'postgresql' || source === 'python_postgresql') {
     if (dot) dot.style.background = '#00ff66';
     if (label) label.textContent = 'POSTGRESQL // SYNCED';
-  } else if (source === 'cwa_direct') {
+  } else if (source === 'cwa_direct' || source === 'python_cwa_direct') {
     if (dot) dot.style.background = '#00d4ff';
     if (label) label.textContent = 'CWA DIRECT // ONLINE';
   } else {

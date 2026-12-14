@@ -13,7 +13,7 @@ This repository contains homework assignments, lab exercises, and projects for t
 | **Main Portal** | STARK HUD Navigation Hub & Student Portfolio | [Visit Main Hub](https://aaronh945.github.io/AI_Security_HW/) |
 | **Lab 02 (L02)** | Lab 02 Interactive Interface & Telemetry | [Visit Lab 02](https://aaronh945.github.io/AI_Security_HW/L02/) |
 | **Lab 03 (L03)** | CWA 台灣氣象站地圖 & PostgreSQL 系統 (JavaScript) | [Visit Lab 03](https://aaronh945.github.io/AI_Security_HW/L03/) |
-| **Lab 03_1 (L03_1)** | CWA 台灣氣象站地圖 (Python + Vercel Edition) | [Visit Lab 03_1](https://aaronh945.github.io/AI_Security_HW/L03_1/) |
+| **Lab 03_1 (L03_1)** | CWA 台灣氣象站地圖 (Python + Vercel Edition) | [Vercel Live](https://ai-security-hw.vercel.app/) / [GitHub Pages](https://aaronh945.github.io/AI_Security_HW/L03_1/) |
 | **Lab 04_1 (L04_1)** | Top 5 特徵選擇演算法互動式評估套件 (50 Startups & Boston Housing) | [Visit Lab 04_1](https://aaronh945.github.io/AI_Security_HW/L04_1/) |
 | **Lab 04_2 (L04_2)** | Top 5 特徵選擇演算法分析套件 (8 大機器學習迴歸資料集 + 智慧 Kaggle 資料集載入與分類/迴歸檢測) | [Visit Lab 04_2](https://aaronh945.github.io/AI_Security_HW/L04_2/) |
 | **Lab 05 (L05)** | 智慧跌倒監控與緊急應變系統 — AI Agent Spotlight Summary & A4 橫向視覺化資訊圖表 | [Spotlight Summary](L05/spotlight_summary.md) / [Infographic](L05/fall_monitoring_proposal_spotlight_A4_landscape.svg) |
